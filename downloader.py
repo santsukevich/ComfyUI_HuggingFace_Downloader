@@ -33,6 +33,17 @@ except Exception:
     _sha_max_val = 0
 SHA_VERIFY_MAX_BYTES = _sha_max_val if _sha_max_val > 0 else None
 
+def _get_comfy_root() -> str:
+    try:
+        import folder_paths
+        base = getattr(folder_paths, "base_path", None)
+        if base:
+            return base
+    except Exception:
+        pass
+    return os.getcwd()
+
+
 def _env_flag(name: str, default: bool = False) -> bool:
     value = os.getenv(name)
     if value is None:
@@ -129,7 +140,7 @@ def get_token():
     Load the Hugging Face token from comfy.settings.json.
     If not found or empty, fall back to the HF_TOKEN environment variable.
     """
-    settings_path = os.path.join("user", "default", "comfy.settings.json")
+    settings_path = os.path.join(_get_comfy_root(), "user", "default", "comfy.settings.json")
     token = ""
     if os.path.exists(settings_path):
         with open(settings_path, "r") as f:
@@ -371,7 +382,7 @@ def run_download(parsed_data: dict,
     dest_path = ""
     copy_tmp_path = ""
     try:
-        target_dir = os.path.join(os.getcwd(), "models", final_folder)
+        target_dir = os.path.join(_get_comfy_root(), "models", final_folder)
         os.makedirs(target_dir, exist_ok=True)
         dest_path = os.path.join(target_dir, target_name)
 
@@ -410,7 +421,7 @@ def run_download(parsed_data: dict,
             if not cancel_check:
                 return hf_hub_download(**download_kwargs)
 
-            comfy_temp = os.path.join(os.getcwd(), "temp")
+            comfy_temp = os.path.join(_get_comfy_root(), "temp")
             os.makedirs(comfy_temp, exist_ok=True)
             payload_fd, payload_path = tempfile.mkstemp(prefix="hf_file_payload_", suffix=".json", dir=comfy_temp)
             result_fd, result_path = tempfile.mkstemp(prefix="hf_file_result_", suffix=".json", dir=comfy_temp)
@@ -591,7 +602,7 @@ def run_download_url(url: str,
     if parsed_url.scheme.lower() not in ("http", "https") or not parsed_url.netloc:
         raise RuntimeError("URL must be a valid http(s) link.")
 
-    target_dir = os.path.join(os.getcwd(), "models", final_folder)
+    target_dir = os.path.join(_get_comfy_root(), "models", final_folder)
     os.makedirs(target_dir, exist_ok=True)
 
     explicit_target = _sanitize_download_filename(target_filename or "")
@@ -774,7 +785,7 @@ def run_download_folder(parsed_data: dict,
     repo_name = parsed_data["repo"].split("/")[-1] if "/" in parsed_data["repo"] else parsed_data["repo"]
 
     # Create base directory
-    base_dir = os.path.join(os.getcwd(), "models", final_folder)
+    base_dir = os.path.join(_get_comfy_root(), "models", final_folder)
     os.makedirs(base_dir, exist_ok=True)
     
     # Determine destination folder name based on whether it's a subfolder or root link
@@ -792,7 +803,7 @@ def run_download_folder(parsed_data: dict,
         print("[DEBUG]", final_message)
         return (final_message, dest_path) if sync else ("", "")
 
-    comfy_temp = os.path.join(os.getcwd(), "temp")
+    comfy_temp = os.path.join(_get_comfy_root(), "temp")
     os.makedirs(comfy_temp, exist_ok=True)
     temp_dir = tempfile.mkdtemp(prefix="hf_dl_", dir=comfy_temp)
     print("[DEBUG] Temp folder =>", temp_dir)
